@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Call Prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work tool, calm, built into Claude, no skin of its own
+   IDEA   a Claude conversation that turns into a working surface only when chat isn't enough
+   PICTURE the surface itself: brief, coverage grid, rehearsal stage, call card, grown out of a message
+   COLOUR Claude's warm ivory and charcoal, clay for actions, green for verified, violet for easy to get wrong
+   TYPE   Source Serif 4 for Claude's words, Inter for interface
+   LAYOUT chat centred; on a surface, chat folds to a left rail and the surface fills the rest; phones stack */
+:root{color-scheme:light dark;
+  --bg:light-dark(#faf9f5,#262624);--side:light-dark(#f3f1ea,#1f1e1d);--surf:light-dark(#ffffff,#30302e);
+  --well:light-dark(#f0eee6,#262624);--ink:light-dark(#141413,#f5f4ef);--mute:light-dark(#6b6a64,#a6a39a);
+  --line:light-dark(rgb(20 20 19/.12),rgb(255 255 255/.12));--acc:light-dark(#c96442,#d97757);--accink:#fff;
+  --ok:light-dark(#2e7d4f,#6fcf97);--warn:light-dark(#6b5bd2,#ab9ff6);--no:light-dark(#8a4b3c,#e59b86);
+  --serif:"Source Serif 4",Georgia,serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;font-feature-settings:"kern" 1,"calt" 1}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ttl{display:flex;align-items:center;gap:10px;font-weight:500}
+.ttl small{font-size:13px;color:var(--mute);font-weight:400}
+.concept{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.sheetbtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-weight:500}
+.sheetbtn b{min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:var(--accink);font-size:13px;display:grid;place-items:center;padding:0 6px}
+.sheetbtn.bump b{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.35)}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 0fr;transition:grid-template-columns .45s cubic-bezier(.2,.8,.2,1);min-height:0}
+.app.open .stage{grid-template-columns:380px minmax(0,1fr)}
+.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--bg)}
+.app.open .chat{background:var(--side);border-right:1px solid var(--line)}
+.thread{overflow-y:auto;padding:28px 16px 12px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.app.open .col{max-width:none}
+.me{align-self:flex-end;max-width:85%;background:var(--well);border-radius:14px;padding:10px 16px}
+.app.open .me{background:var(--surf)}
+.ai{font-family:var(--serif);font-size:17px;line-height:1.6}
+.app.open .ai{font-size:16px}
+.ai p+p{margin-top:8px}
+.src{font-family:var(--sans);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;align-items:center}
+.add{font-family:var(--sans);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);white-space:nowrap}
+.add:hover{border-color:var(--acc)}
+.add.on{color:var(--ok);border-color:transparent;background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.add svg{width:14px;height:14px}
+.card{font-family:var(--sans);display:flex;align-items:center;gap:14px;width:100%;max-width:420px;margin-top:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surf);text-align:left}
+.card:hover{border-color:var(--acc)}
+.card i{width:40px;height:40px;border-radius:10px;background:var(--well);display:grid;place-items:center;flex:none}
+.card i svg{width:22px;height:22px;stroke:var(--acc)}
+.card span{display:block;font-weight:500}
+.card small{display:block;font-size:13px;color:var(--mute)}
+.why{font-family:var(--sans);font-size:13px;color:var(--mute);margin-top:8px}
+.typing{display:flex;gap:4px;padding:8px 0}
+.typing i{width:6px;height:6px;border-radius:3px;background:var(--mute);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.25}}
+.dock{padding:8px 16px 12px}
+.chips{max-width:720px;margin:0 auto 8px;display:flex;flex-wrap:wrap;gap:8px}
+.app.open .chips{max-width:none}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-size:14px}
+.chip:hover{border-color:var(--acc)}
+.box{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 16px;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+.app.open .box{max-width:none}
+.box textarea{flex:1;border:0;background:transparent;resize:none;min-height:40px;max-height:140px;padding:8px 0;font-size:16px;outline:none}
+.send{width:40px;height:40px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);display:grid;place-items:center;flex:none}
+.send svg{width:18px;height:18px}
+.foot{max-width:720px;margin:8px auto 0;font-size:13px;color:var(--mute);text-align:center}
+.surface{position:relative;overflow:hidden;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);transform-origin:0 0}
+.app:not(.open) .surface{visibility:hidden}
+.shead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 28px 16px;border-bottom:1px solid var(--line)}
+.shead h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;font-weight:600}
+.shead p{font-size:13px;color:var(--mute);margin-top:4px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf);white-space:nowrap}
+.back svg{width:16px;height:16px}
+.sbody{overflow-y:auto;padding:24px 28px 40px}
+/* brief */
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:18px 20px;border-radius:14px;background:var(--surf);border:1px solid var(--line);margin-bottom:12px}
+.qrow .st{grid-column:1/-1}
+.qrow h3{font-size:16px;font-weight:600}
+.qrow .say{font-family:var(--serif);font-size:17px;line-height:1.55;grid-column:1}
+.qrow .src{grid-column:1;margin-top:0}
+.qrow .add{grid-column:2;grid-row:2/span 3;align-self:start}
+.st{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+.st i{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center}
+.st i svg{width:11px;height:11px}
+.s-ok i{background:var(--ok);color:var(--bg)}
+.s-warn i{background:var(--warn);color:var(--bg)}
+.s-no i{background:var(--no);color:var(--bg)}
+.s-ask i{border:1.5px solid var(--mute);color:var(--mute)}
+.s-ok{color:var(--ok)}.s-warn{color:var(--warn)}.s-no{color:var(--no)}.s-ask{color:var(--mute)}
+.aside{display:flex;flex-direction:column;gap:20px}
+.aside h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.ppl b{display:block;font-weight:600}
+.ppl span{display:block;font-size:13px;color:var(--mute)}
+.ppl div+div{margin-top:12px}
+.hand{padding:14px 16px;border-radius:12px;border:1px solid var(--line)}
+.hand p{font-size:14px}
+.hand p+p{margin-top:8px}
+.hand b{font-weight:600}
+/* coverage */
+.gwrap{overflow-x:auto}
+.grid{width:100%;border-collapse:separate;border-spacing:8px;margin:-8px}
+.grid th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:0 4px 4px;vertical-align:bottom}
+.grid th[scope=row]{font-size:16px;color:var(--ink);padding:0 12px 0 0;width:22%;vertical-align:middle}
+.grid th[scope=row] small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.cell{width:100%;min-height:96px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf);display:flex;flex-direction:column;gap:6px}
+.cell:hover,.cell.sel{border-color:var(--acc)}
+.cell.sel{box-shadow:0 0 0 1px var(--acc)}
+.cell span{font-size:14px;line-height:1.45}
+.detail{margin-top:20px;padding:18px 20px;border-radius:14px;background:var(--well);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+.detail q{font-family:var(--serif);font-size:17px;line-height:1.55;grid-column:1}
+.detail .src{grid-column:1;margin:0}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}
+.rule{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-radius:14px;border:1px solid var(--line)}
+.rule p{font-family:var(--serif);font-size:17px}
+/* rehearsal */
+.rgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.persona{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.persona i{width:44px;height:44px;border-radius:50%;background:var(--warn);color:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:600}
+.persona b{display:block}
+.persona span{font-size:13px;color:var(--mute)}
+.say1{padding:12px 16px;border-radius:14px;max-width:92%;margin-bottom:10px}
+.say1.p{background:var(--surf);border:1px solid var(--line);border-top-left-radius:4px}
+.say1.u{background:var(--well);margin-left:auto;border-top-right-radius:4px}
+.say1 small{display:block;font-size:13px;color:var(--mute)}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.opt{display:flex;gap:12px;text-align:left;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:transparent;line-height:1.45}
+.opt::before{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);flex:none;margin-top:3px}
+.opt:hover{border-color:var(--acc)}
+.opt:hover::before{border:5px solid var(--acc)}
+.own{margin-top:12px;display:flex;gap:8px}
+.own textarea{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surf);padding:10px 14px;resize:vertical;font-size:16px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.score{padding:20px;border-radius:14px;background:var(--surf);border:1px solid var(--line);position:sticky;top:0}
+.score h3{font-size:16px;font-weight:600;margin-bottom:12px}
+.srow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.fb{margin-top:16px}
+.fb .lab{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+.fb q{display:block;font-family:var(--serif);font-size:16px;line-height:1.55;background:var(--well);border-radius:10px;padding:10px 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+/* call card */
+.callc{max-width:860px;margin:0 auto;padding:32px;border-radius:20px;background:var(--surf);border:1px solid var(--line)}
+.callc h2{font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:600}
+.callc .when{font-size:16px;color:var(--mute);margin-top:6px}
+.callc ol{margin:24px 0 0;padding:0;list-style:none;counter-reset:n}
+.callc li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:16px 0;border-top:1px solid var(--line);font-family:var(--serif);font-size:20px;line-height:1.45}
+.callc li::before{content:counter(n);font-family:var(--sans);font-size:16px;font-weight:600;color:var(--acc);padding-top:3px}
+.callc li button{border:0;background:none;color:var(--mute);font-size:13px;min-height:32px}
+.handoff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+/* cheat sheet drawer */
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--surf);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:grid;grid-template-rows:auto minmax(0,1fr) auto;z-index:20}
+.sheet.show{transform:none;box-shadow:-12px 0 32px rgb(0 0 0/.08)}
+.sheet:not(.show){visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sheet header h2{font-size:16px;font-weight:600}
+.sheet header p{font-size:13px;color:var(--mute)}
+.items{overflow-y:auto;padding:12px 20px;list-style:none;margin:0}
+.items li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:16px;line-height:1.5}
+.items li button{border:0;background:none;color:var(--mute);min-height:32px;font-size:13px}
+.empty{font-size:14px;color:var(--mute);padding:12px 0}
+.sheet form{padding:12px 20px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
+.sheet input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.toast{position:fixed;top:64px;right:16px;z-index:30;background:var(--ink);color:var(--bg);font-size:14px;padding:8px 14px;border-radius:10px;opacity:0;transform:translateY(-6px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+@media(max-width:1100px){.bgrid,.rgrid{grid-template-columns:minmax(0,1fr)}.score{position:static}}
+@media(max-width:900px){
+  .app.open .stage{grid-template-columns:minmax(0,1fr)}
+  .app.open .chat{display:none}
+  .shead{padding:12px 16px;flex-direction:column-reverse;gap:8px}.shead .back{align-self:flex-start}.sbody{padding:16px 16px 32px}
+  .grid th[scope=row]{width:auto}
+}
+@media(max-width:600px){
+  .concept,.ttl small{display:none}
+  .thread{padding-top:20px}
+  .qrow{grid-template-columns:minmax(0,1fr)}.qrow .add{grid-column:1;grid-row:auto;justify-self:start}
+  .grid,.grid tbody,.grid tr{display:block}.grid thead{display:none}.grid{border-spacing:0;margin:0}
+  .grid tr{margin-bottom:16px}.grid th[scope=row]{display:block;padding:0 0 8px}.grid td{display:block;padding-bottom:8px}
+  .cell{min-height:0}.cell::before{content:attr(data-l);font-size:13px;font-weight:600;color:var(--mute)}
+  .callc{padding:20px}.callc h2{font-size:32px}.callc li{font-size:18px;grid-template-columns:28px minmax(0,1fr)}.callc li button{grid-column:2;justify-self:start}
+  .handoff{grid-template-columns:minmax(0,1fr)}
+  .detail{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="ttl">Calder Ridge call prep <small>Maya Chen · week 3</small> <span class="concept">Concept</span></div>
+    <button class="sheetbtn" id="sheetbtn" aria-controls="sheet" aria-expanded="false">Cheat sheet <b id="count">0</b></button>
+  </header>
+  <div class="stage">
+    <section class="chat" aria-label="Conversation">
+      <div class="thread" id="thread"><div class="col" id="col"></div></div>
+      <div class="dock">
+        <div class="chips" id="chips"></div>
+        <form class="box" id="ask">
+          <textarea id="q" rows="1" placeholder="Ask about tomorrow's call" aria-label="Message"></textarea>
+          <button class="send" aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
+        </form>
+        <p class="foot">Concept prototype by Ryan Hastings, not an Anthropic product. Calder Ridge and everyone in it are fictional. Product answers quote Anthropic's public terms, docs and Help Center, checked December 2026.</p>
+      </div>
+    </section>
+    <section class="surface" id="surface" aria-live="polite">
+      <div class="shead"><div><h2 id="stitle"></h2><p id="swhy"></p></div><button class="back" id="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>Back to chat</button></div>
+      <div class="sbody" id="sbody"></div>
+    </section>
+  </div>
+</div>
+<aside class="sheet" id="sheet" aria-label="Cheat sheet">
+  <header><div><h2>Cheat sheet</h2><p>Builds as you prep. Becomes your call card.</p></div><button class="back" id="sheetx">Close</button></header>
+  <ul class="items" id="items"></ul>
+  <form id="addnote"><input id="note" placeholder="Add your own line" aria-label="Add your own line"><button class="btn pri" id="ready2" type="button">Turn into my call card</button></form>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const D = "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention";
+const S = {
+  terms:{t:"Commercial Terms",u:"https://www.anthropic.com/legal/commercial-terms",q:"Anthropic may not train models on Customer Content from Services."},
+  zdr:{t:"ZDR scope",u:D+"#zero-data-retention-zdr-scope",q:"To request ZDR for your organization, contact the Anthropic sales team. ZDR is enabled per organization."},
+  ui:{t:"ZDR scope",u:D+"#zero-data-retention-zdr-scope",q:"Claude Teams and Claude Enterprise product interfaces: These interfaces are not ZDR-eligible."},
+  org:{t:"Data retention",u:D,q:"Chat, file, and project content from claude.ai follows your organization's retention policy set in claude.ai > Organization settings > Data and privacy, unless a user deletes it sooner."},
+  hipaa:{t:"HIPAA readiness",u:D+"#hipaa-readiness",q:"If your organization handles PHI, HIPAA readiness is the arrangement to use; you do not also need ZDR."},
+  baa:{t:"HIPAA readiness",u:D+"#hipaa-readiness",q:"Eligible organizations can review and execute the BAA and enable HIPAA readiness directly from the Claude Console."},
+  hcode:{t:"HIPAA-ready Enterprise",u:"https://support.claude.com/en/articles/13296973-hipaa-ready-enterprise-plans",q:"Enabling HIPAA alone doesn't bring Claude Code or Cowork under your BAA. The Primary Owner must also apply the HIPAA configuration to Claude Code (local mode) and Cowork (local mode). This configuration is currently only available to organizations with an Anthropic account team."},
+  cert:{t:"Certifications",u:"https://support.claude.com/en/articles/10015870-what-certifications-has-anthropic-obtained",q:"HIPAA-ready configuration (BAA available); ISO 27001:2022; ISO/IEC 42001:2023; SOC 2 Type I & Type II. To request copies of compliance documentation, visit the Trust Portal."}
+};
+const Q = [
+  {id:"zdr",st:"warn",q:"Can we get zero data retention for claims notes?",say:"Zero retention covers eligible API features, not the Enterprise chat. For claims notes with PHI, the right setup is HIPAA readiness with a BAA.",src:["ui","hipaa"]},
+  {id:"code",st:"warn",q:"Can our engineers use Claude Code on repos with PHI?",say:"Not by default. Enabling HIPAA doesn't cover Claude Code. Your Primary Owner applies a separate HIPAA configuration through your account team. Until then, keep PHI out.",src:["hcode"]},
+  {id:"train",st:"ok",q:"Do you train your models on what we send?",say:"No. Our Commercial Terms don't allow training models on your content.",src:["terms"]},
+  {id:"soc",st:"ok",q:"Can you send your SOC 2 report?",say:"Yes. We have SOC 2 Type I and Type II reports. I'll request a copy for you through our Trust Portal.",src:["cert"]}
+];
+const ST = {ok:"Verified answer",warn:"Easy to get wrong",no:"Not covered",ask:"Ask your SE"};
+const ROWS = [["Claude API","The claims-note pilot"],["Claude Enterprise","2,400 seats"],["Claude Code","Tom's engineers"]];
+const COLS = ["Trains on your content?","Zero data retention","HIPAA with a BAA"];
+const CELLS = [
+  [{s:"ok",t:"Never. Ruled out by the Commercial Terms.",src:"terms"},{s:"warn",t:"Eligible features only, set up per organization through sales.",src:"zdr"},{s:"warn",t:"Eligible orgs sign the BAA in the Claude Console.",src:"baa"}],
+  [{s:"ok",t:"Never. Same Commercial Terms.",src:"terms"},{s:"no",t:"Not ZDR-eligible. Their admin sets retention instead.",src:"ui"},{s:"warn",t:"Available as a HIPAA-ready configuration.",src:"cert"}],
+  [{s:"ok",t:"Never, under their commercial account.",src:"terms"},{s:"ask",t:"Not in your approved sources. Ask your SE.",src:null},{s:"warn",t:"Needs its own HIPAA configuration from the Primary Owner.",src:"hcode"}]
+];
+const CHOICES = {
+  zdr:[{t:"Yes, Claude is zero retention, so nothing would be stored.",v:"inaccurate",r:"That's not what your documentation says about the Enterprise interface.",n:"ZDR is narrower than this. It covers eligible API features under an arrangement set up per organization, and the Enterprise interface isn't eligible."},
+       {t:"ZDR covers eligible API features and is set up per organization. The Enterprise seats aren't eligible. For claims notes with PHI, the docs point to HIPAA readiness with a BAA.",v:"accurate",r:"That's clearer than I expected. So the pilot runs on the API under the BAA, and the seats follow our own retention settings.",n:"You split the API pilot from the seats and named the right arrangement for PHI."},
+       {t:"Yes for the API. For the chat seats, I'll confirm which arrangement applies.",v:"partly",r:"Your docs already say whether the chat seats are eligible. I'd expect you to know that.",n:"Following up works, but this one has a documented answer you can give now: the Enterprise interface isn't ZDR-eligible."}],
+  code:[{t:"Once the BAA is signed you're under HIPAA readiness, so Claude Code is covered.",v:"inaccurate",r:"Your help center says enabling HIPAA alone doesn't cover Claude Code. Which is it?",n:"The BAA doesn't extend to Claude Code by itself. The Primary Owner also has to apply its HIPAA configuration."},
+        {t:"Claude Code can't be used with PHI, so your engineers will need to scrub the fixtures.",v:"partly",r:"Can't ever? I heard there's a configuration for it.",n:"Right about today. You can also offer the path forward: it's covered once the Primary Owner applies its HIPAA configuration."},
+        {t:"Not by default. Your Primary Owner applies a separate HIPAA configuration for Claude Code through your account team. Until that's done, keep PHI out of that repo.",v:"accurate",r:"Okay. Start that with the account team and we'll keep the fixtures scrubbed until it's applied.",n:"Clear on what's covered today, and you named the step that changes it."}]
+};
+const ASK = {zdr:"For the claims notes, can we turn on zero data retention for everything, the chat seats included?",code:"Our engineers want Claude Code on the claims platform repo. It has PHI in test fixtures. Is that covered?"};
+const BETTER = {zdr:Q[0].say,code:Q[1].say};
+const VERD = {accurate:["Accurate","ok"],partly:["Partly right","warn"],inaccurate:["Inaccurate","no"]};
+const FAQ = {
+  baa:{p:["A BAA is a business associate agreement, the contract HIPAA requires before a vendor handles PHI.","Eligible organizations can review and sign Anthropic's BAA in the Claude Console, so you can offer Tom a quick next step."],src:["baa"],add:"BAA: eligible orgs sign it in the Claude Console. Offer to walk Tom through it."},
+  people:{p:["Priya Raman, the CISO, runs the review and will ask most of the questions.","Tom Alvarez from claims ops is your champion. His team keeps PHI in test fixtures, so Claude Code will come up.","Janelle Brooks from procurement joins for the last 15 minutes, probably about pricing."],src:[],add:"Tom's team has PHI in test fixtures. Raise Claude Code before he does."},
+  soc:{p:["Yes. Anthropic has SOC 2 Type I and Type II reports.","Offer to request a copy through the Trust Portal today so it doesn't hold up the review."],src:["cert"],add:"SOC 2 Type I and II: request a copy through the Trust Portal today."},
+  price:{p:["Pricing comes from the deal desk, so I won't quote a number.","Tell Janelle when she'll have it. I'd ask the deal desk for a date before the call."],src:[],add:"Pricing for 400 seats: deal desk. Give Janelle a date."},
+  train:{p:["No. The Commercial Terms say Anthropic may not train models on customer content.","It's usually the first question, and an easy one to answer with the source."],src:["terms"],add:Q[2].say}
+};
+const ICON = {
+  brief:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>',
+  stage:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10v7H8l-4 3z"/><path d="M14 9h6v7l-3-2h-3"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>'
+};
+const CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.2 2.2 4.8-5"/></svg>';
+const PLUS = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 2v10M2 7h10"/></svg>';
+const SURF = {
+  brief:{icon:"brief",title:"Tomorrow, 10:00 · security review",card:"Brief: four open questions",why:"Opened as a brief: four questions and three people are easier to scan than to read in a thread."},
+  map:{icon:"map",title:"What's covered, product by product",card:"Coverage map: 3 products × 3 protections",why:"Opened as a grid: three products against three protections. In a paragraph these rows blur together, which is how sellers end up overclaiming."},
+  stage:{icon:"stage",title:"Rehearse with Priya",card:"Rehearsal: the two risky questions",why:"Opened as a stage: Priya stays in character and the coaching sits beside her, so they don't talk over each other."},
+  card:{icon:"card",title:"Your call card",card:"Call card: built from your cheat sheet",why:"Opened as one card to keep open during the call. Nobody can scroll a chat mid-meeting."}
+};
+
+const $ = id => document.getElementById(id);
+const app = $("app"), col = $("col"), thread = $("thread"), chips = $("chips"), sbody = $("sbody"), surface = $("surface");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let sheet = [], seen = new Set(), current = null, live = null;
+let R = {i:0, qs:["zdr","code"], log:[], fb:null, res:{}};
+
+function el(tag, cls, text){ const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function srcLinks(keys){
+  const d = el("div","src");
+  const seenT = new Set();
+  (keys||[]).forEach(k=>{ const s=S[k]; if(!s||seenT.has(s.t)) return; seenT.add(s.t); const a=el("a",null,s.t); a.href=s.u; a.target="_blank"; a.rel="noopener"; d.append(a); });
+  return d;
+}
+function addBtn(text){
+  const b = el("button","add"); const has = sheet.includes(text);
+  b.innerHTML = has ? CHECK+"<span>On cheat sheet</span>" : PLUS+"<span>Cheat sheet</span>";
+  if (has) b.classList.add("on");
+  b.addEventListener("click", ()=>{ if (sheet.includes(text)) return; addToSheet(text); b.classList.add("on"); b.innerHTML = CHECK+"<span>On cheat sheet</span>"; });
+  return b;
+}
+function status(s){ const d = el("span","st s-"+s); d.innerHTML = '<i>'+(s==="ok"?CHECK:s==="no"?'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg>':s==="ask"?'<b style="font-size:10px">?</b>':"")+'</i>'; d.append(ST[s]); return d; }
+function scrollDown(){ thread.scrollTo({top:thread.scrollHeight, behavior:reduce?"auto":"smooth"}); }
+
+/* ---- cheat sheet ---- */
+function addToSheet(text){
+  if (!text || sheet.includes(text)) return;
+  sheet.push(text); renderSheet();
+  const b = $("sheetbtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+  toast("Added to cheat sheet");
+  if (current==="card") renderSurface("card");
+}
+function renderSheet(){
+  $("count").textContent = sheet.length;
+  const ul = $("items"); ul.replaceChildren();
+  if (!sheet.length) { ul.append(el("li","empty","Nothing yet. Tap Cheat sheet next to any answer, or add your own line below.")); return; }
+  sheet.forEach((t,i)=>{ const li = el("li"); li.append(el("span",null,t)); const x = el("button",null,"Remove"); x.addEventListener("click",()=>{ sheet.splice(i,1); renderSheet(); if (current) renderSurface(current); }); li.append(x); ul.append(li); });
+}
+let tt; function toast(t){ const n=$("toast"); n.textContent=t; n.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>n.classList.remove("show"),1400); }
+function openSheet(v){ $("sheet").classList.toggle("show",v); $("sheetbtn").setAttribute("aria-expanded",String(v)); }
+$("sheetbtn").addEventListener("click",()=>openSheet(!$("sheet").classList.contains("show")));
+$("sheetx").addEventListener("click",()=>openSheet(false));
+$("addnote").addEventListener("submit",e=>{ e.preventDefault(); const v=$("note").value.trim(); if(v){ addToSheet(v); $("note").value=""; } });
+$("ready2").addEventListener("click",()=>{ openSheet(false); handle("I'm ready"); });
+
+/* ---- thread ---- */
+function userSays(t){ col.append(el("div","me",t)); scrollDown(); }
+function aiSays(paras, opts={}){
+  const m = el("div","ai");
+  paras.forEach(p=>m.append(el("p",null,p)));
+  if (opts.src && opts.src.length) { const s = srcLinks(opts.src); if (opts.add) s.append(addBtn(opts.add)); m.append(s); }
+  else if (opts.add) { const s = el("div","src"); s.append(addBtn(opts.add)); m.append(s); }
+  if (opts.surface) {
+    const k = opts.surface, c = el("button","card"); c.dataset.kind = k;
+    c.innerHTML = '<i>'+ICON[SURF[k].icon]+'</i>'; const t = el("div"); t.append(el("span",null,SURF[k].card), el("small",null,"Open")); c.append(t);
+    c.addEventListener("click",()=>openSurface(k,c));
+    m.append(c, el("p","why",SURF[k].why));
+  }
+  col.append(m); scrollDown();
+  return m.querySelector(".card");
+}
+function thinking(){ const t = el("div","typing"); t.innerHTML="<i></i><i></i><i></i>"; t.setAttribute("aria-label","Claude is thinking"); col.append(t); scrollDown(); return t; }
+
+/* ---- routing: only four things leave the chat ---- */
+function route(t){
+  const s = t.toLowerCase();
+  if (/what('?s| is)\s+(a\s+)?baa|baa\?$/.test(s)) return "baa";
+  if (/who|people|attend|be there|room/.test(s)) return "people";
+  if (/ready|call card|going in|wrap/.test(s)) return "card";
+  if (/practi|rehears|role.?play|drill|quiz/.test(s)) return "stage";
+  if (/zdr|retention|hipaa|cover|explain|versus|\bvs\b|map/.test(s)) return "map";
+  if (/prep|brief|tomorrow|overview|again/.test(s)) return "brief";
+  if (/soc/.test(s)) return "soc";
+  if (/pric|cost|seat|discount/.test(s)) return "price";
+  if (/train/.test(s)) return "train";
+  return null;
+}
+async function handle(text){
+  userSays(text);
+  const k = route(text), dots = thinking();
+  await new Promise(r=>setTimeout(r, reduce?0:450));
+  dots.remove();
+  if (k==="brief") { seen.add("brief"); const c = aiSays(["Here's tomorrow in one view. Two of the four questions are easy to get wrong, so I put them first."],{surface:"brief"}); openSurface("brief",c); }
+  else if (k==="map") { seen.add("map"); const c = aiSays(["This is the one sellers mix up most: whether data is kept, and whether a product is covered for PHI. Here it is product by product."],{surface:"map"}); openSurface("map",c); }
+  else if (k==="stage") { seen.add("stage"); R = {i:0, qs:["zdr","code"], log:[["p",ASK.zdr]], fb:null, res:{}}; const c = aiSays(["Priya will ask the two questions that are easy to get wrong. Answer the way you would on the call."],{surface:"stage"}); openSurface("stage",c); }
+  else if (k==="card") {
+    if (!sheet.length) { aiSays(["Your cheat sheet is empty, so there's nothing to put on a call card yet. Want me to start it with the four answers from your brief?"]); setChips(["Fill it for me","Prep me for tomorrow's call"]); return; }
+    seen.add("card"); const c = aiSays(["Here's your call card, built from your cheat sheet. Keep it open during the meeting. Good luck tomorrow."],{surface:"card"}); openSurface("card",c);
+  }
+  else if (FAQ[k]) { const f = FAQ[k]; aiSays(f.p,{src:f.src,add:f.add}); }
+  else if (/^fill it/i.test(text)) { Q.forEach(x=>{ if(!sheet.includes(x.say)) sheet.push(x.say); }); renderSheet(); toast("Added four answers"); aiSays(["Done. I added the four answers from your brief. Remove anything you don't need, or add your own lines."]); }
+  else await liveAnswer(text);
+  setChips();
+}
+async function getSample(){ if (live!==null) return live; try { live = window.claude && window.claude.use ? await window.claude.use("sample") : false } catch(e){ live = false } return live; }
+async function liveAnswer(text){
+  const s = await getSample();
+  if (!s) { aiSays(["In this demo I can answer questions about tomorrow's call from the approved sources, or open your brief, a coverage map, a rehearsal with Priya or your call card. Try one of the suggestions below."]); return; }
+  const dots = thinking();
+  const prompt = `You are Claude helping Maya Chen, a week-3 account executive, prepare for tomorrow's security review with Calder Ridge Health (fictional regional health insurer, 2,400 staff, evaluating Claude Enterprise and the Claude API for claims notes with PHI). Attendees: Priya Raman (CISO), Tom Alvarez (claims ops, champion, his team keeps PHI in test fixtures), Janelle Brooks (procurement, last 15 minutes).
+Answer ONLY from these approved sources. If they don't cover it, say so and suggest asking the SE or deal desk. Never quote prices.
+${Object.entries(S).map(([k,v])=>`[${k}] ${v.t}: "${v.q}"`).join("\n")}
+Decide whether chat is enough. Only choose a surface when the answer is better seen than read: "brief" (an overview of the whole call), "map" (what's covered across products), "stage" (practising answers), "card" (ready to go into the call). Otherwise "none".
+Maya asked: ${text}
+Return JSON only: {"surface":"none"|"brief"|"map"|"stage"|"card","reply":"1 to 3 short plain sentences","src":[source keys you relied on],"cheat":"one short line worth keeping for the call, or empty"}`;
+  try {
+    const v = await s.json(prompt,{modelTier:"default"}); dots.remove();
+    const surf = SURF[v && v.surface] ? v.surface : null;
+    if (surf && !(surf==="card" && !sheet.length)) { seen.add(surf); if (surf==="stage") R = {i:0, qs:["zdr","code"], log:[["p",ASK.zdr]], fb:null, res:{}}; const c = aiSays([String(v.reply||"")],{surface:surf}); openSurface(surf,c); }
+    else aiSays([String(v.reply||"I couldn't find that in the approved sources. Ask your SE.")],{src:Array.isArray(v.src)?v.src.filter(k=>S[k]):[],add:v.cheat?String(v.cheat):null});
+  } catch(e){ dots.remove(); aiSays([e&&e.code==="rate_limited"?"Too many requests. Wait a minute and try again.":"I couldn't reach Claude just now. Try one of the suggestions below."]); }
+}
+function setChips(list){
+  const next = list || (!seen.has("brief") ? ["Prep me for tomorrow's call","Who's going to be there?","What's a BAA?"]
+    : !seen.has("map") ? ["How do I explain ZDR vs HIPAA?","Let me practice the hard ones","Can they get our SOC 2 report?"]
+    : !seen.has("stage") ? ["Let me practice the hard ones","What do I say about pricing?","I'm ready"]
+    : !seen.has("card") ? ["I'm ready","Show my brief again","What's a BAA?"]
+    : ["Show my brief again","Let me practice the hard ones"]);
+  chips.replaceChildren(...next.map(t=>{ const b = el("button","chip",t); b.addEventListener("click",()=>handle(t)); return b; }));
+}
+$("ask").addEventListener("submit",e=>{ e.preventDefault(); const v=$("q").value.trim(); if(!v) return; $("q").value=""; if (/^add[:\s]/i.test(v)) { userSays(v); addToSheet(v.replace(/^add[:\s]+/i,"")); aiSays(["Added to your cheat sheet."]); return; } handle(v); });
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); $("ask").requestSubmit(); } });
+
+/* ---- the morph ---- */
+function openSurface(k, from){
+  current = k; renderSurface(k);
+  const wasOpen = app.classList.contains("open");
+  app.classList.add("open");
+  if (reduce || !from) return;
+  const a = from.getBoundingClientRect();
+  requestAnimationFrame(()=>{
+    const b = surface.getBoundingClientRect();
+    if (!b.width || !a.width) return;
+    surface.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:"40px",opacity:wasOpen?.6:.3},{transform:"none",borderRadius:"0",opacity:1}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"});
+    sbody.animate([{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:520});
+  });
+}
+function closeSurface(){
+  const cards = [...col.querySelectorAll('.card[data-kind="'+current+'"]')], to = cards[cards.length-1];
+  const done = ()=>{ app.classList.remove("open"); current = null; setTimeout(()=>to&&to.focus(),0); };
+  if (reduce || !to || innerWidth<=900) return done();
+  const b = surface.getBoundingClientRect(), a = to.getBoundingClientRect();
+  const an = surface.animate([{transform:"none",opacity:1},{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:0}],{duration:360,easing:"cubic-bezier(.4,0,.2,1)"});
+  an.onfinish = done;
+}
+$("close").addEventListener("click",closeSurface);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if($("sheet").classList.contains("show")) openSheet(false); else if(current) closeSurface(); } });
+
+function renderSurface(k){
+  $("stitle").textContent = SURF[k].title; $("swhy").textContent = SURF[k].why;
+  sbody.replaceChildren(({brief:Brief,map:Map,stage:Stage,card:Card})[k]());
+  sbody.scrollTop = 0;
+}
+function Brief(){
+  const g = el("div","bgrid"), main = el("div");
+  Q.forEach(x=>{ const r = el("div","qrow"); r.append(status(x.st), el("h3",null,x.q), el("p","say",x.say), srcLinks(x.src), addBtn(x.say)); main.append(r); });
+  const side = el("div","aside");
+  const p = el("div","ppl"); p.append(el("h3",null,"In the room"));
+  [["Priya Raman","CISO, runs the review"],["Tom Alvarez","Claims ops, your champion"],["Janelle Brooks","Procurement, last 15 minutes"]].forEach(([n,r])=>{ const d=el("div"); d.append(el("b",null,n),el("span",null,r)); p.append(d); });
+  const h = el("div","hand"); h.append(el("h3",null,"Who to bring in"));
+  [["Your SE","scopes the Claude Code configuration with Tom's engineers.","SE: scope the Claude Code HIPAA configuration with Tom's team."],["Deal desk","owns pricing for 400 seats. Get Janelle a date.","Pricing for 400 seats: deal desk. Give Janelle a date."]].forEach(([w,t,c])=>{ const q = el("p"); q.append(el("b",null,w+" "),t); h.append(q); const s = el("div","src"); s.append(addBtn(c)); h.append(s); });
+  side.append(p,h); g.append(main,side); return g;
+}
+function Map(){
+  const wrap = el("div"), gw = el("div","gwrap"), tb = el("table","grid");
+  const th = el("thead"), hr = el("tr"); hr.append(el("th")); COLS.forEach(c=>{ const x=el("th",null,c); x.scope="col"; hr.append(x); }); th.append(hr); tb.append(th);
+  const body = el("tbody"), det = el("div","detail");
+  const show = (ri,ci,btn)=>{ tb.querySelectorAll(".cell").forEach(c=>c.classList.remove("sel")); btn.classList.add("sel"); const c = CELLS[ri][ci]; det.replaceChildren();
+    const line = ROWS[ri][0]+", "+COLS[ci].replace("?","").toLowerCase()+": "+c.t;
+    det.append(c.src ? el("q",null,S[c.src].q) : el("q",null,"Nothing in the approved sources covers this. Bring in your SE rather than guess."), addBtn(line)); det.append(c.src ? srcLinks([c.src]) : el("div","src","No source")); };
+  ROWS.forEach(([n,sub],ri)=>{ const tr = el("tr"), h = el("th"); h.scope="row"; h.append(n, el("small",null,sub)); tr.append(h);
+    CELLS[ri].forEach((c,ci)=>{ const td = el("td"), b = el("button","cell"); b.dataset.l = COLS[ci]; b.append(status(c.s), el("span",null,c.t)); b.addEventListener("click",()=>show(ri,ci,b)); td.append(b); tr.append(td); });
+    body.append(tr); });
+  tb.append(body); gw.append(tb);
+  const rule = el("div","rule"); rule.append(el("p",null,"For claims notes with PHI, the answer is HIPAA readiness with a BAA, not zero data retention."), addBtn("Claims notes with PHI: HIPAA readiness with a BAA, not ZDR."));
+  wrap.append(gw, det, rule);
+  requestAnimationFrame(()=>{ const first = tb.querySelectorAll(".cell")[4]; if (first) show(1,1,first); });
+  return wrap;
+}
+function Stage(){
+  const g = el("div","rgrid"), left = el("div"), right = el("div","score");
+  const per = el("div","persona"); per.innerHTML = '<i>PR</i>'; const pt = el("div"); pt.append(el("b",null,"Priya Raman"),el("span",null,"CISO, Calder Ridge Health · plays it straight")); per.append(pt); left.append(per);
+  R.log.forEach(([w,t])=>{ const d = el("div","say1 "+(w==="p"?"p":"u")); d.append(el("small",null,w==="p"?"Priya":"You"), t); left.append(d); });
+  const id = R.qs[R.i];
+  if (id && !R.fb) {
+    const o = el("div","opts"); CHOICES[id].forEach(c=>{ const b = el("button","opt",c.t); b.addEventListener("click",()=>answer(id,c.v,c.t,c.r,c.n,"Scripted demo")); o.append(b); }); left.append(o);
+    const own = el("form","own"), ta = el("textarea"); ta.placeholder = "Or answer in your own words"; ta.setAttribute("aria-label","Your answer"); const sb = el("button","btn","Send"); own.append(ta,sb);
+    const nt = el("p","note","Typed answers are scored by Claude against the approved sources, where this page can reach Claude.");
+    own.addEventListener("submit",async e=>{ e.preventDefault(); const t = ta.value.trim(); if(!t) return; const s = await getSample(); if(!s){ nt.textContent = "Typing your own answer needs Claude access in this view. Pick an answer above."; return; } sb.disabled = true; nt.textContent = "Priya is thinking…";
+      try { const v = await s.json(`You are Priya Raman, CISO of Calder Ridge Health (fictional). Judge the seller's answer ONLY against these sources:\n${Object.entries(S).map(([k,v])=>`[${k}] "${v.q}"`).join("\n")}\nReference answer: "${BETTER[id]}"\nQuestion: ${ASK[id]}\nSeller: ${t}\nReturn JSON only: {"verdict":"accurate"|"partly"|"inaccurate","reply":"Priya's reply, 1-2 sentences","note":"1-2 sentences of coaching"}`,{modelTier:"default"});
+        answer(id, VERD[v&&v.verdict]?v.verdict:"partly", t, String(v.reply||"Go on."), String(v.note||""), "Scored by Claude"); }
+      catch(err){ sb.disabled = false; nt.textContent = "Claude didn't respond. Try again, or pick an answer above."; } });
+    left.append(own, nt);
+  }
+  right.append(el("h3",null,"Scorecard"));
+  R.qs.forEach(q=>{ const r = el("div","srow"); r.append(el("span",null,q==="zdr"?"Zero data retention":"Claude Code and PHI")); const v = R.res[q]; r.append(v ? status(VERD[v][1]==="ok"?"ok":VERD[v][1]) : el("span","note","Not yet")); if (v) r.lastChild.lastChild.textContent = VERD[v][0]; right.append(r); });
+  if (R.fb) {
+    const f = R.fb, fb = el("div","fb"); const s = status(VERD[f.v][1]); s.lastChild.textContent = VERD[f.v][0]+" · "+f.mode; fb.append(s, el("p",null,f.note));
+    if (f.v!=="accurate") { fb.append(el("div","lab","A more accurate answer"), el("q",null,BETTER[f.id])); }
+    const a = el("div","src"); a.append(addBtn(BETTER[f.id])); fb.append(a);
+    const row = el("div","row"), last = R.i >= R.qs.length-1;
+    if (f.v!=="accurate") { const tr = el("button","btn pri","Try that again"); tr.addEventListener("click",()=>{ R.log.push(["p","Let's go back to that. Give it to me again."]); R.fb=null; renderSurface("stage"); }); row.append(tr); }
+    const nx = el("button","btn"+(f.v==="accurate"?" pri":""), last ? "Finish" : "Next question");
+    nx.addEventListener("click",()=>{ R.fb=null; if(last){ R.i = R.qs.length; renderSurface("stage"); aiSays(["Rehearsal done. "+(Object.values(R.res).every(v=>v==="accurate")?"Both answers held up.":"Either one is worth another pass. The better answers are one tap from your cheat sheet."),"When you're set, say you're ready and I'll turn your cheat sheet into a call card."]); setChips(); } else { R.i++; R.log.push(["p",ASK[R.qs[R.i]]]); renderSurface("stage"); } });
+    row.append(nx); fb.append(row); right.append(fb);
+  } else if (R.i >= R.qs.length) right.append(el("p","note","Done. The better answers are one tap away from your cheat sheet."));
+  g.append(left,right); return g;
+}
+function answer(id,v,said,reply,note,mode){ R.log.push(["u",said],["p",reply]); R.res[id]=v; R.fb={id,v,note,mode}; renderSurface("stage"); if (innerWidth<=1100) { const f = sbody.querySelector(".fb"); if (f) f.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"}); } }
+function Card(){
+  const c = el("div","callc");
+  c.append(el("h2",null,"Calder Ridge, 10:00"), el("p","when","Priya Raman (CISO) · Tom Alvarez (claims ops) · Janelle Brooks (procurement, last 15 min)"));
+  const ol = el("ol");
+  sheet.forEach((t,i)=>{ const li = el("li"); li.append(el("span",null,t)); const x = el("button",null,"Remove"); x.addEventListener("click",()=>{ sheet.splice(i,1); renderSheet(); renderSurface("card"); }); li.append(x); ol.append(li); });
+  c.append(ol);
+  const row = el("div","row"), cp = el("button","btn pri","Copy card");
+  cp.addEventListener("click",async()=>{ try { await navigator.clipboard.writeText("Calder Ridge, 10:00\n"+sheet.map((t,i)=>(i+1)+". "+t).join("\n")); cp.textContent="Copied"; } catch(e){ cp.textContent="Select the text to copy"; } });
+  const more = el("button","btn","Add a line"); more.addEventListener("click",()=>{ openSheet(true); $("note").focus(); });
+  row.append(cp, more); c.append(row);
+  return c;
+}
+
+/* ---- start ---- */
+renderSheet();
+aiSays(["Morning, Maya. Calder Ridge's security review is tomorrow at 10 with Priya Raman, their CISO. Four questions are still open from the last call, and two of them are easy to get wrong.","Where do you want to start?"]);
+setChips();
+}
+</script>
+</body>
+</html>

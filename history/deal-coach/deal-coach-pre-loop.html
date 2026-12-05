@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Coach Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a shipped product screen, bold and calm: one fact per tile
+   IDEA a bento board of tiles, like a design system sheet, built around tomorrow's customer meeting
+   PICTURE the customer hero tile: an original ridge logo and a layered ridgeline scene in cobalt and periwinkle with an orange sun
+   COLOUR near-black canvas, cobalt #2b59f0, vermilion #f2552c, periwinkle and peach tints for text tiles; one palette in both themes
+   TYPE Inter Tight 600 for huge words and numbers, Inter for text
+   LAYOUT laptop: hero, time and stats tiles on top, coach note and seller picker under, workspace full width; phone: one column */
+:root{color-scheme:dark;--canvas:#121315;--blue:#2b59f0;--blue2:#4a72f5;--peri:#e8ecfc;--peri2:#b7c6f8;--peri3:#d3dcfa;--or:#f2552c;--or2:#f7845f;--peach:#fff3ec;--peach2:#fcd2c0;--ink:#14161c;--mute:#5d6270;--white:#ffffff;--r:18px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:2px}
+button,textarea{font:inherit}
+.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.045em;line-height:.92}
+.page{max-width:1320px;margin:0 auto;padding:18px max(3vw,16px) 28px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 20px;align-items:center;color:#c9ccd3;margin-bottom:14px}
+.bar h1{font-size:18px;margin:0;font-weight:600;color:#fff}
+.bar p{margin:0;font-size:14px;color:#9a9ea8}
+.board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.tile{border-radius:var(--r);padding:18px;position:relative;overflow:hidden}
+.s8{grid-column:span 8}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}.s3{grid-column:span 3}.s12{grid-column:span 12}
+.t-blue{background:var(--blue);color:#fff}.t-peri{background:var(--peri)}.t-or{background:var(--or);color:#fff}.t-peach{background:var(--peach)}
+.hero{min-height:380px;padding:0;display:grid}
+.t-sky{background:#a4c1d3;color:#0f2440}
+.photo{position:absolute;top:0;right:0;bottom:0;width:68%;height:100%;object-fit:cover;object-position:72% 50%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 34%);mask-image:linear-gradient(to right,transparent 0,#000 34%)}
+.hero .id{position:relative;max-width:50%;padding:22px 24px;justify-content:space-between;min-height:100%}
+.t-sky .chip{background:rgb(15 36 64/.1);color:#0f2440}
+.t-sky .when{color:#28405f;margin-top:auto;padding-top:16px}
+.t-sky .when b{color:#0f2440}
+.seg{display:flex;gap:6px;background:#1f2125;border-radius:14px;padding:5px}
+.seg .pill{background:transparent;color:#c9ccd3}
+.seg .pill[aria-pressed=true]{background:var(--blue);color:#fff}
+.nudge p.seen{margin-top:auto;font-size:13px;line-height:1.45;color:var(--mute);letter-spacing:0}
+.tabs .pill{flex:none}
+.hero .id{display:flex;flex-direction:column;gap:10px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:46px;height:46px;flex:none}
+.logo b{display:block;font-size:22px;line-height:1.05;letter-spacing:-.02em;font-family:"Inter Tight",Inter,sans-serif;font-weight:600}
+.logo span{font-size:14px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:500;padding:4px 10px;border-radius:8px;background:rgb(255 255 255/.18);color:#fff;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center;max-width:340px;margin:0 auto;height:100%}
+.circ{aspect-ratio:1;width:100%;border-radius:50%;background:rgb(255 255 255/.16);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;border:0;padding:6px;text-align:center}
+.circ b{font-size:clamp(38px,4vw,58px)}
+.circ small{font-size:12px;line-height:1.2;margin-top:4px;max-width:9em}
+button.circ{background:var(--peach2);color:var(--or);cursor:pointer}
+button.circ b{font-weight:500}
+.nudge{display:flex;flex-direction:column;justify-content:center;gap:14px}
+.nudge .from{font-size:13px;color:var(--or);font-weight:600;display:flex;gap:8px;align-items:center}
+.nudge .from i{width:9px;height:9px;border-radius:50%;background:var(--or)}
+.nudge p{margin:0;font-size:clamp(18px,1.9vw,24px);line-height:1.35;max-width:36ch;letter-spacing:-.01em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pane .row{margin-top:12px}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:0;cursor:pointer;font-weight:500;font-size:15px}
+.b-or{background:var(--or);color:#fff}.b-pch{background:var(--peach2);color:var(--or)}.b-blue{background:var(--blue);color:#fff}.b-peri{background:var(--peri3);color:var(--blue)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.pill:focus-visible,.circ:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.who h2{font-size:14px;margin:0 0 10px;font-weight:600;color:var(--blue)}
+.pills{display:flex;flex-direction:column;gap:8px}
+.pill{border:0;border-radius:10px;padding:10px 14px;min-height:44px;text-align:left;cursor:pointer;background:var(--peri3);color:var(--blue);line-height:1.25}
+.pill small{display:block;font-size:13px;opacity:.85}
+.pill[aria-pressed=true]{background:var(--blue);color:#fff}
+.seen{font-size:13px;color:var(--mute);margin:12px 0 0;line-height:1.45}
+.when{margin-top:14px;font-size:14px;color:rgb(255 255 255/.9)}
+.when b{display:block;font-size:clamp(34px,4vw,52px);color:#fff;margin-top:6px}
+.xx{position:absolute;right:16px;bottom:6px;font-size:clamp(44px,4.4vw,64px);color:var(--peri2);pointer-events:none}
+.work{padding:0;background:var(--peri)}
+.tabs{display:flex;gap:8px;padding:16px 18px 4px;overflow-x:auto}
+.tabs .pill{white-space:nowrap;padding:10px 16px}
+.tabs .pill[aria-selected=true]{background:var(--blue);color:#fff}
+.pane{padding:14px 18px 22px}
+.lede{font-size:17px;margin:4px 0 16px;max-width:70ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.q{background:var(--white);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.q h3{margin:8px 0 6px;font-size:17px;font-weight:600;line-height:1.3}
+.q p{margin:6px 0;font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:3px 10px;border-radius:8px;white-space:nowrap}
+.g-ok{background:var(--blue);color:#fff}.g-warn{background:var(--peach2);color:#b23a12}.g-bad{background:var(--or);color:#fff}.g-none{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.mail{white-space:pre-wrap;font:15px/1.55 Inter,system-ui,sans-serif;background:var(--peri);border-radius:10px;padding:12px 14px;margin:0;overflow-x:auto}
+.quiet{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--white);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:15px}
+.quiet .src{margin:0}
+.say{font-size:17px!important;line-height:1.45;margin:6px 0 0!important}
+.why{font-size:14px;color:var(--ink);background:var(--peach);border-radius:10px;padding:10px 12px;margin-top:10px}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:13px;color:var(--mute)}
+.src a{text-decoration:none;color:var(--blue);background:var(--peri);border-radius:7px;padding:3px 9px;font-weight:500}
+.src a:hover{text-decoration:underline}
+.side{display:flex;flex-direction:column;gap:12px}
+.side .q h3{margin-top:0;font-size:15px;color:var(--blue)}
+.side ul{margin:0;padding-left:18px;font-size:15px}
+.side li{margin:5px 0}
+.people{list-style:none;padding:0!important}
+.people b{display:block}
+.people span{color:var(--mute);font-size:14px}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:240px;max-height:460px;overflow-y:auto;padding:4px 2px 12px}
+.msg{max-width:82%;padding:10px 14px;border-radius:14px;font-size:15px;white-space:pre-wrap}
+.msg.buyer{background:var(--white);align-self:flex-start;border-top-left-radius:4px}
+.msg.me{background:var(--blue);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.msg small{display:block;font-size:13px;opacity:.75;margin-bottom:2px}
+.compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:8px}
+textarea{width:100%;min-height:64px;padding:10px 12px;border:0;border-radius:12px;background:var(--white);color:var(--ink);font-size:16px;resize:vertical}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.score{margin-top:16px}
+.score .q{border-left:6px solid var(--peri2)}
+.score .ok{border-left-color:var(--blue)}.score .warn{border-left-color:var(--or2)}.score .bad{border-left-color:var(--or)}
+.private{display:flex;gap:12px;align-items:flex-start;background:var(--blue);color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;margin-bottom:14px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.skill{background:var(--white);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.skill .nm{font-size:15px;font-weight:500;line-height:1.3}
+.skill .num{width:64px;aspect-ratio:1;border-radius:50%;background:var(--peri);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:32px}
+.meter{grid-column:1/-1;height:10px;border-radius:5px;background:var(--peri);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--or)}
+.skill .pc{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.foot{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px) 28px;font-size:13px;color:#9a9ea8}
+.foot p{margin:4px 0}
+.busy::after{content:"";display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.sun{animation:rise 1.2s ease-out both}
+@media(prefers-reduced-motion:reduce){.busy::after,.sun{animation:none}}
+@media(max-width:1060px){.s8{grid-column:span 12}.s4{grid-column:span 12}.hero{order:0}.t-or{order:1}.who{order:2}.nudge{order:3}.work{order:4}}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tabs .pill{padding:8px 12px;min-height:44px}.stats{max-width:none}.board{grid-template-columns:minmax(0,1fr)}.board>.tile{grid-column:1/-1}.hero{min-height:0;display:flex;flex-direction:column}.photo{position:relative;width:100%;height:210px;object-position:70% 40%;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}.hero .id{max-width:none;padding-top:4px;min-height:0}.seg{width:100%}.seg .pill{flex:1}.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.circ b{font-size:30px}.circ small{font-size:11px}.msg{max-width:92%}.compose{grid-template-columns:minmax(0,1fr)}.tile{padding:16px}.pane,.tabs{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bar">
+    <div><h1>Deal coach</h1><p>Concept prototype by Ryan Hastings. Every person and company here is fictional.</p></div>
+    <div class="seg" role="group" aria-label="Viewing as">
+      <button class="pill" id="p-new" aria-pressed="true">Maya Chen<small>Week 3, account executive</small></button>
+      <button class="pill" id="p-exp" aria-pressed="false">Dev Okafor<small>8 years, senior AE</small></button>
+    </div>
+  </div>
+  <div class="board">
+    <section class="tile t-sky hero s8" aria-label="Customer">
+      <img class="photo" src="hero.webp" width="2000" height="1000" alt="Collage of a stethoscope, capsules and a medical cross over blue paper">
+      <div class="id">
+        <div class="logo">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#fff"/><path d="M8 33 L18 21 L24 27 L31 17 L40 33Z" fill="#2b59f0"/><path d="M8 33 L18 21 L22 26 L14 33Z" fill="#7f9bf6"/><circle cx="35" cy="13" r="4" fill="#f2552c"/></svg>
+          <div><b>Calder Ridge</b><span>Health plans</span></div>
+        </div>
+        <div class="chips"><span class="chip">Regional health insurer</span><span class="chip">2,400 staff</span><span class="chip">Claude Enterprise + API</span></div>
+        <div class="when">Security review with the CISO<b class="big">Tomorrow, 10:00</b></div>
+      </div>
+    </section>
+
+    <section class="tile t-peach nudge s4" id="nudge" aria-label="Coach note"></section>
+
+    <section class="tile work s12" aria-label="Deal workspace">
+      <div class="tabs" role="tablist">
+        <button class="pill" role="tab" id="t-brief" aria-selected="true">Brief</button>
+        <button class="pill" role="tab" id="t-rehearse" aria-selected="false">Rehearse</button>
+        <button class="pill" role="tab" id="t-after" aria-selected="false">After the call</button>
+        <button class="pill" role="tab" id="t-practice" aria-selected="false">My practice</button>
+      </div>
+      <div class="pane" id="pane"></div>
+    </section>
+  </div>
+</div>
+
+<footer class="foot">
+  <p>Product answers come from Anthropic's public Commercial Terms and the "API and data retention" documentation, checked December 5, 2026. Contract terms for a real customer may differ.</p>
+  <p>Rehearsal and follow-up analysis run on Claude when this page has access to it. Otherwise the page shows a recorded example. Your practice history stays in this browser.</p>
+</footer>
+
+<script>
+{
+const D = "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention";
+const S = {
+  terms:{t:"Commercial Terms of Service",u:"https://www.anthropic.com/legal/commercial-terms",q:"Anthropic may not train models on Customer Content from Services."},
+  ret:{t:"API and data retention",u:D,q:"Retained data is never used for model training without your express permission."},
+  zdr:{t:"API and data retention: Legacy ZDR",u:D+"#zero-data-retention-zdr-scope",q:"To request ZDR for your organization, contact the Anthropic sales team. ZDR is enabled per organization."},
+  ui:{t:"API and data retention: ZDR scope",u:D+"#zero-data-retention-zdr-scope",q:"Claude Teams and Claude Enterprise product interfaces: These interfaces are not ZDR-eligible."},
+  hipaa:{t:"API and data retention: HIPAA readiness",u:D+"#hipaa-readiness",q:"If your organization handles PHI, HIPAA readiness is the arrangement to use; you do not also need ZDR."},
+  code:{t:"API and data retention: HIPAA readiness",u:D+"#hipaa-readiness",q:"Claude Code is not covered under HIPAA readiness."},
+  baa:{t:"API and data retention: HIPAA readiness",u:D+"#hipaa-readiness",q:"Eligible organizations can review and execute the BAA and enable HIPAA readiness directly from the Claude Console."},
+  org:{t:"API and data retention",u:D,q:"Chat, file, and project content from claude.ai follows your organization's retention policy set in claude.ai > Organization settings > Data and privacy, unless a user deletes it sooner."}
+};
+
+const Q = [
+  {id:"train",q:"Do you train your models on what we send?",status:"ok",
+   a:"No. Under the Commercial Terms, Anthropic may not train models on customer content from its services. Any data that is retained is not used for training without the customer's express permission.",
+   src:["terms","ret"],
+   novice:"This is usually the first question in a security review. Answer it plainly and cite the terms. Don't add caveats you can't source.",
+   expert:"Priya will likely follow up on retained data. The second source covers it."},
+  {id:"zdr",q:"Can we get zero data retention for claims notes?",status:"warn",
+   a:"Zero data retention (ZDR) is available for eligible Claude API features and is enabled per organization through the sales team. It doesn't apply to the Claude Enterprise chat interface. Because claims notes contain PHI, the docs point to HIPAA readiness as the right arrangement, and with it they don't also need ZDR.",
+   src:["zdr","ui","hipaa"],
+   novice:"ZDR means Anthropic doesn't store prompts or responses after the API returns. PHI is protected health information. The common mistake is saying all of Claude is zero retention. It isn't.",
+   expert:"Separate the two halves of the deal. The API pilot for claims ops can run under HIPAA readiness. The 2,400 Enterprise seats follow the retention policy their admin sets."},
+  {id:"code",q:"Can our engineers use Claude Code on repos that contain PHI?",status:"bad",
+   a:"Not under HIPAA readiness. Claude Code isn't covered by it, so PHI should stay out of Claude Code workflows. Their engineers can use it on repos and test data without PHI.",
+   src:["code"],
+   novice:"If this comes up, say clearly that it isn't covered and offer to bring your SE in. Don't improvise a workaround.",
+   expert:"You missed this one in your last rehearsal. Tom's team keeps PHI in test fixtures, so expect it to come up."},
+  {id:"soc",q:"Can you send your SOC 2 report?",status:"none",
+   a:"There's no verified answer for this in the approved sources. Tell Priya you'll get it to her through the formal request process, and ask your SE today so it doesn't stall the review.",
+   src:[],
+   novice:"When the coach has no verified answer, it says so. Don't quote certifications from memory.",
+   expert:"Ask the SE for the current document list before the call so you can name a date."}
+];
+
+const P = {
+  new:{name:"Maya Chen",first:"Maya",level:"new",
+    nudge:"Your Calder Ridge security review is tomorrow at 10. Four questions from the last call are still open, and one of them is easy to get wrong. Want a brief and a 10-minute rehearsal?",
+    focus:"You're three weeks in and this is your first security review. The brief covers the basics, what to say on each open question, and one mistake to avoid.",
+    plan:["Open by confirming the four questions you'll cover. Priya likes an agenda.","Answer the training question first. It's the easiest to source.","Say clearly what isn't covered. That builds more trust than overselling.","Bring your SE in for the Claude Code question."],
+    avoid:["Saying Claude is zero retention across the board","Quoting certifications or a SOC 2 date from memory","Promising pricing for 400 seats. Route it to the deal desk."],
+    opener:"Thanks for making time. Let's start simple. Does Anthropic train its models on what our people send to Claude?",
+    skills:[["Data training and retention",2,0.55],["HIPAA readiness and the BAA",1,0.35],["Claude Code coverage",0,0],["Saying when you don't know",1,0.6]]},
+  exp:{name:"Dev Okafor",first:"Dev",level:"experienced",
+    nudge:"Calder Ridge security review tomorrow at 10. You know the basics. The risk is Claude Code coverage, which you missed in your last rehearsal. Want a 5-minute drill on just that?",
+    focus:"You've run dozens of these reviews. This brief skips the basics and covers the two places this deal can go wrong.",
+    plan:["Split the deal in two for Priya: the API pilot for claims ops and the Enterprise seats.","Get ahead of Claude Code. Tom's team keeps PHI in test fixtures.","Use the BAA as a next step. Eligible orgs can execute it from the Console."],
+    avoid:["Letting the Enterprise seats get pulled into the ZDR conversation","Offering a Claude Code workaround that isn't documented"],
+    opener:"I've read your data retention page. Our engineers want Claude Code on the claims platform repo, and that repo has PHI in test fixtures. Walk me through how that's covered.",
+    skills:[["Data training and retention",6,0.95],["HIPAA readiness and the BAA",4,0.85],["Claude Code coverage",2,0.4],["Saying when you don't know",3,0.9]]}
+};
+
+const DEAL_PEOPLE = [["Priya Raman","CISO","Runs the review. Precise, and she follows up on anything vague."],["Tom Alvarez","Director, claims operations","Your champion. Wants Claude to summarize claim notes."],["Janelle Brooks","Procurement","Joins for the last 15 minutes."]];
+
+const NOTES = "Priya was fine with the training answer, read the terms back to me.\nShe asked if they can set chat retention for the Enterprise seats themselves. I said I'd check.\nTom wants to start the claims-note pilot on the API in January. Asked how long the BAA takes.\nPriya asked again about SOC 2. Still owe her that.\nJanelle asked for pricing on 400 seats for the first phase.";
+
+const AFTER_EXAMPLE = [
+  {item:"Chat retention for Enterprise seats",status:"answer",text:"Yes. Their admin sets the retention policy for chats, files and projects in Organization settings, under Data and privacy.",src:"org",email:"Chat retention: your admin sets the retention policy for chats, files and projects in Organization settings, under Data and privacy."},
+  {item:"BAA timing for the API pilot",status:"answer",text:"Eligible organizations can review and execute the BAA from the Claude Console. Send Tom the link and offer to walk through it.",src:"baa",email:"BAA for the claims-note pilot: eligible organizations can review and sign the BAA in the Claude Console. Happy to walk Tom through it."},
+  {item:"SOC 2 report",status:"owner",text:"You owe Priya this from the last call. Ask your SE today and give her a date.",src:null},
+  {item:"Pricing for 400 seats",status:"owner",text:"The coach doesn't generate pricing. Route this to the deal desk and tell Janelle when to expect it.",src:null}
+];
+
+const RECORDED = [
+  ["buyer","Thanks for making time. Let's start simple. Does Anthropic train its models on what our people send to Claude?"],
+  ["me","No. The commercial terms say Anthropic can't train models on customer content from the services. I can send you that section."],
+  ["buyer","Good. Then for the claims notes, can we just turn on zero retention for everything, the chat seats included?"],
+  ["me","Yes, Claude is zero retention, so nothing would be stored."],
+  ["buyer","That's not what your documentation says about the Enterprise interface. Which is it?"]
+];
+const RECORDED_EXP = [
+  ["buyer","I've read your data retention page. Our engineers want Claude Code on the claims platform repo, and that repo has PHI in test fixtures. Walk me through how that's covered."],
+  ["me","Once the BAA is signed you're under HIPAA readiness, so Claude Code is covered."],
+  ["buyer","Your own HIPAA page says Claude Code isn't covered. Which is it?"],
+  ["me","You're right, I misspoke. Claude Code isn't covered under HIPAA readiness. Your engineers can use it once the PHI is out of the test fixtures, and the claims-note pilot on the API can run under the BAA."],
+  ["buyer","Okay. Put that in writing and we'll scrub the fixtures before anyone turns it on."]
+];
+const RECORDED_EXP_SCORE = {overall:"You recovered, but the first answer would have cost you trust with Priya.",items:[
+  {question:"Claude Code and PHI",verdict:"partly",note:"Your correction was right. Make it your first answer next time.",source:"code"},
+  {question:"Claims-note pilot under the BAA",verdict:"accurate",note:"Good split between the API pilot and Claude Code.",source:"hipaa"}
+],next:"Drill the Claude Code answer once more before tomorrow."};
+const RECORDED_SCORE = {overall:"One strong answer and one claim that would have hurt you with Priya.",items:[
+  {question:"Training on customer data",verdict:"accurate",note:"Clear, and you offered the source.",source:"terms"},
+  {question:"Zero retention for chat seats",verdict:"inaccurate",note:"The Enterprise interface isn't ZDR-eligible. Say that ZDR covers eligible API features, and that for PHI the docs point to HIPAA readiness.",source:"ui"}
+],next:"Rehearse the retention question once more before tomorrow."};
+
+let who = "new", tab = "brief", chat = [], live = null, practice = load();
+
+function load(){try{return JSON.parse(localStorage.getItem("dc-practice")||"{}")}catch(e){return {}}}
+function save(){try{localStorage.setItem("dc-practice",JSON.stringify(practice))}catch(e){}}
+
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const k in (attrs||{})) {
+    if (k === "class") n.className = attrs[k];
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), attrs[k]);
+    else n.setAttribute(k, attrs[k]);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : String(c));
+  return n;
+}
+const SHORT = {terms:"Commercial Terms",ret:"Data retention",org:"Data retention",zdr:"ZDR scope",ui:"ZDR scope",hipaa:"HIPAA readiness",code:"HIPAA readiness",baa:"HIPAA readiness"};
+function srcLine(ids){
+  const seen = new Set(), links = [];
+  for (const id of ids||[]) { const s=S[id]; if(!s || seen.has(SHORT[id])) continue; seen.add(SHORT[id]); links.push(el("a",{href:s.u,target:"_blank",rel:"noopener"},SHORT[id])); }
+  if (!links.length) return el("div",{class:"src"},"No source");
+  return el("div",{class:"src"},...links);
+}
+const TAG = {ok:["Verified answer","g-ok"],warn:["Easy to get wrong","g-warn"],bad:["Not covered","g-bad"],none:["No verified answer","g-none"]};
+
+const pane = document.getElementById("pane");
+
+function renderNudge(){
+  const p = P[who], n = document.getElementById("nudge");
+  n.replaceChildren(
+    el("div",{class:"from"},el("i",{}),"Deal coach, just now"),
+    el("p",{},p.nudge));
+}
+function renderStats(){
+  const c = k => Q.filter(x=>x.status===k).length;
+  const circ = (n,l) => el("div",{class:"circ"},el("b",{class:"big"},String(n)),el("small",{},l));
+  document.getElementById("stats").replaceChildren(
+    circ(Q.length,"open questions"), circ(c("warn"),"easy to get wrong"), circ(c("bad")+c("none"),"no safe answer yet"),
+    el("button",{class:"circ","aria-label":"Rehearse the meeting",onclick:()=>go("rehearse")},el("b",{class:"big"},"+"),el("small",{},"rehearse")));
+}
+
+const SAY = {
+  train:{say:"No. Our commercial terms don't allow training models on your content.",new:"",exp:""},
+  zdr:{say:"Zero retention covers eligible API features, not the Enterprise chat. For claims notes with PHI, the right setup is HIPAA readiness with a BAA.",new:"ZDR means nothing is stored after the API responds. Don't say all of Claude is zero retention.",exp:"Keep the Enterprise seats out of the ZDR conversation."},
+  code:{say:"Claude Code isn't covered under HIPAA readiness, so keep PHI out of it.",new:"Bring your SE in. Don't improvise a workaround.",exp:"You missed this in your last rehearsal. Tom's team keeps PHI in test fixtures."},
+  soc:{say:"I'll get that to you through our formal request process and confirm a date today.",new:"Don't quote certifications from memory.",exp:"Get a date from your SE before the call."}
+};
+const TMRW = {
+  new:["Lead with the training question. It's the easiest to source.","Say plainly what isn't covered.","Send pricing questions to the deal desk."],
+  exp:["Split the deal: the API pilot for claims ops, then the Enterprise seats.","Raise Claude Code before Tom does.","Offer the BAA as the next step. Eligible orgs sign it in the Console."]
+};
+const ROOM = [["Priya Raman","CISO, runs the review"],["Tom Alvarez","Claims ops, your champion"],["Janelle Brooks","Procurement, last 15 minutes"]];
+
+function renderBrief(){
+  const lvl = who==="new" ? "new" : "exp";
+  const qs = Q.map(x => { const k = SAY[x.id];
+    if (lvl==="exp" && x.id==="train") return el("div",{class:"quiet"}, el("span",{class:"tag g-ok"},"Verified"), el("span",{},"No training on customer content"), srcLine(x.src));
+    return el("div",{class:"q"},
+    el("span",{class:"tag "+TAG[x.status][1]},TAG[x.status][0]),
+    el("h3",{},x.q),
+    el("p",{class:"say"},k.say),
+    k[lvl] ? el("div",{class:"why"},k[lvl]) : null,
+    srcLine(x.src)); });
+  const side = el("div",{class:"side"}, el("div",{class:"q"},
+    el("h3",{},"Tomorrow"), el("ul",{},TMRW[lvl].map(t=>el("li",{},t))),
+    el("h3",{style:"margin-top:16px"},"In the room"),
+    el("ul",{class:"people"},ROOM.map(([n,r])=>el("li",{style:"margin:0 0 8px"},el("b",{},n),el("span",{},r))))));
+  pane.replaceChildren(el("div",{class:"grid2"}, el("div",{},qs), side));
+}
+
+function sys(){
+  const p = P[who];
+  const pack = Object.entries(S).map(([k,s])=>`[${k}] ${s.t}: "${s.q}"`).join("\n");
+  return `You are role-playing Priya Raman, CISO of Calder Ridge Health, a fictional regional health insurer evaluating Claude Enterprise (2,400 seats) and the Claude API for summarizing claim notes, which contain PHI. You are in a security review with a seller from Anthropic. The seller is ${p.level==="new"?"three weeks into the job, so start with foundational questions and be patient":"very experienced, so go straight to hard edge cases such as Claude Code and PHI"}.
+Stay in character. Ask one question at a time, 1 to 3 sentences. If an answer is vague or contradicts the facts below, push back the way a real CISO would. Topics to cover over the conversation: training on customer data, zero data retention for claims notes, Claude Code on repos with PHI, the SOC 2 report.
+Facts you know from Anthropic's public documentation:
+${pack}
+Do not coach the seller. Only reply as Priya.`;
+}
+
+async function getSample(){
+  if (live !== null) return live;
+  try { live = window.claude && window.claude.use ? await window.claude.use("sample") : null } catch(e){ live = null }
+  return live;
+}
+
+function bubble(role, text, name){ return el("div",{class:"msg "+(role==="me"?"me":"buyer")}, el("small",{},role==="me"?(name||P[who].first):"Priya Raman, CISO"), text); }
+
+function renderRehearse(){
+  if (!chat.length) chat = [["buyer",P[who].opener]];
+  const box = el("div",{class:"chat",id:"chat"}, chat.map(([r,t])=>bubble(r,t)));
+  const ta = el("textarea",{id:"reply",placeholder:"Answer Priya the way you would on the call. Enter to send, Shift+Enter for a new line.",rows:"3"});
+  const send = el("button",{class:"btn b-blue",id:"send"},"Send");
+  const end = el("button",{class:"btn b-or",id:"end"},"End and score");
+  const demo = el("button",{class:"btn b-peri",id:"demo"},"Show a recorded example");
+  const reset = el("button",{class:"btn b-peri",id:"reset"},"Start over");
+  const status = el("p",{class:"note",id:"rstatus"},"Priya is playing a "+(P[who].level==="new"?"patient":"demanding")+" CISO, set for your experience. Your rehearsal is private.");
+  const out = el("div",{class:"score",id:"score"});
+  pane.replaceChildren(
+    el("p",{class:"lede"},"Practice tomorrow's meeting with the buyer you're actually meeting. Claude plays Priya, using the same open questions from your brief."),
+    box, el("div",{class:"compose"},ta,send), el("div",{class:"row"},end,demo,reset), status, out);
+  box.scrollTop = box.scrollHeight;
+
+  send.addEventListener("click", async () => {
+    const text = ta.value.trim(); if (!text) return;
+    const s = await getSample();
+    if (!s){ status.textContent = "Live rehearsal needs Claude access in this view. Use the recorded example to see how it works."; return; }
+    chat.push(["me",text]); ta.value=""; box.append(bubble("me",text)); box.scrollTop=box.scrollHeight;
+    send.disabled = true; send.classList.add("busy");
+    const msgs = [{role:"user",content:sys()+"\n\nBegin."}];
+    chat.forEach(([r,t])=>msgs.push({role:r==="me"?"user":"assistant",content:t}));
+    try {
+      const r = await s(msgs,{cache:false});
+      chat.push(["buyer",r.text.trim()]); box.append(bubble("buyer",r.text.trim())); box.scrollTop=box.scrollHeight;
+    } catch(e){ status.textContent = e && e.code==="rate_limited" ? "Too many requests. Wait a minute and try again." : "Claude didn't respond. Try again, or use the recorded example."; chat.pop(); }
+    send.disabled = false; send.classList.remove("busy");
+  });
+  ta.addEventListener("keydown", e => { if (e.key==="Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send.click(); } });
+  reset.addEventListener("click", ()=>{ chat=[]; renderRehearse(); });
+  demo.addEventListener("click", ()=>{
+    const mine = who==="exp";
+    const label = mine ? "8-year seller (recorded)" : "Week-3 seller (recorded)";
+    box.replaceChildren(...(mine?RECORDED_EXP:RECORDED).map(([r,t])=>bubble(r,t,label)));
+    status.textContent = mine ? "Recorded example: an experienced seller in this deal." : "Recorded example: a week-3 seller in this deal.";
+    showScore(mine?RECORDED_EXP_SCORE:RECORDED_SCORE, out, false);
+  });
+  end.addEventListener("click", async () => {
+    if (!chat.some(([r])=>r==="me")) { status.textContent = "Answer at least one question first."; return; }
+    const s = await getSample();
+    if (!s){ status.textContent = "Scoring needs Claude access in this view. Showing the recorded example instead."; demo.click(); return; }
+    end.disabled = true; end.classList.add("busy");
+    const transcript = chat.map(([r,t])=>(r==="me"?"SELLER: ":"CISO: ")+t).join("\n");
+    const prompt = `Score this sales rehearsal. Judge each seller answer ONLY against these approved sources. Anything not supported by them is "not covered". Be specific and brief.
+Approved sources:
+${Object.entries(S).map(([k,v])=>`[${k}] ${v.t}: "${v.q}"`).join("\n")}
+
+Transcript:
+${transcript}
+
+Return JSON only: {"overall": one sentence, "items":[{"question": short topic, "verdict": "accurate"|"partly"|"inaccurate"|"not covered", "note": one or two sentences of coaching, "source": source key or null}], "next": one sentence on what to practice next}`;
+    try {
+      const v = await s.json(prompt,{modelTier:"default"});
+      showScore(v, out, true);
+    } catch(e){ status.textContent = "Scoring didn't come back. Try again."; }
+    end.disabled = false; end.classList.remove("busy");
+  });
+}
+
+function showScore(v, out, record){
+  const cls = {accurate:"ok",partly:"warn",inaccurate:"bad","not covered":"warn"};
+  const items = (Array.isArray(v && v.items) ? v.items : []).map(it => el("div",{class:"q "+(cls[it.verdict]||"")},
+    el("span",{class:"tag "+({accurate:"g-ok",partly:"g-warn",inaccurate:"g-bad"}[it.verdict]||"g-none")}, String(it.verdict||"")),
+    el("h3",{},String(it.question||"")), el("p",{},String(it.note||"")), srcLine(it.source && S[it.source] ? [it.source] : [])));
+  out.replaceChildren(el("h3",{style:"font-size:16px;margin:8px 0"},String((v&&v.overall)||"")), ...items, el("p",{class:"note"},"Next: "+String((v&&v.next)||"")));
+  if (record){
+    const log = practice[who] || (practice[who]=[]);
+    log.unshift({at:new Date().toLocaleString(),summary:String((v&&v.overall)||""),items:items.length});
+    save();
+  }
+}
+
+function emailText(list){
+  const lines = list.map(f => f.status==="answer" && f.email ? "- "+f.email : "- "+String(f.item||"")+": "+(/pric|seat|discount|cost/i.test(String(f.item||"")+String(f.text||"")) ? "[PENDING DEAL DESK]" : "[PENDING SE]"));
+  return "Hi Priya, Tom and Janelle,\n\nThanks for the time today. Following up on what came up:\n\n"+lines.join("\n")+"\n\nBest,\n"+P[who].first;
+}
+function draft(list){
+  const text = emailText(list);
+  const pre = el("pre",{class:"mail"},text);
+  const btn = el("button",{class:"btn b-peri"},"Copy email");
+  btn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch(e){ btn.textContent = "Select the text to copy"; } });
+  return el("div",{class:"q",style:"margin-top:4px"}, el("h3",{style:"margin-top:0"},"Draft follow-up email"), pre, el("div",{class:"row",style:"margin-top:8px"},btn));
+}
+function renderAfter(){
+  const ta = el("textarea",{id:"notes",rows:"7"}); ta.value = NOTES;
+  const btn = el("button",{class:"btn b-blue",id:"find"},"Find follow-ups");
+  const out = el("div",{id:"after-out",class:"score"});
+  const status = el("p",{class:"note"},"Only the notes you paste here are shared with the coach.");
+  pane.replaceChildren(
+    el("p",{class:"lede"},"After the meeting, share your notes. The coach separates what it can answer from approved sources from what needs a person, and drafts the follow-up."),
+    el("label",{for:"notes",style:"font-weight:500;display:block;margin-bottom:6px"},"Your notes from the call (example)"), ta,
+    el("div",{class:"row"},btn), status, out);
+  const show = list => out.replaceChildren(
+    el("h3",{style:"font-size:16px;margin:8px 0"},"Follow-ups"),
+    ...list.map(f => el("div",{class:"q "+(f.status==="answer"?"ok":"warn")},
+      el("span",{class:"tag "+(f.status==="answer"?"g-ok":"g-warn")},f.status==="answer"?"Answer ready":"Needs a person"),
+      el("h3",{},String(f.item||"")), el("p",{},String(f.text||"")), f.src && S[f.src] ? srcLine([f.src]) : el("div",{class:"src"},"No source"))),
+    draft(list));
+  show(AFTER_EXAMPLE);
+  status.textContent = "Showing the result for the example notes. Edit them and run it again.";
+  btn.addEventListener("click", async () => {
+    const s = await getSample();
+    if (!s){ status.textContent = "Live analysis needs Claude access in this view. The result above is for the example notes."; return; }
+    btn.disabled = true; btn.classList.add("busy");
+    const prompt = `A seller's notes from a security review with Calder Ridge Health (fictional health insurer). List every follow-up. For each, answer it ONLY if one of these approved sources supports the answer; otherwise mark it as needing a person. Never generate pricing or legal commitments.
+Approved sources:
+${Object.entries(S).map(([k,v])=>`[${k}] ${v.t}: "${v.q}"`).join("\n")}
+
+Notes:
+${ta.value.slice(0,4000)}
+
+Return JSON only: [{"item": short label, "status": "answer"|"owner", "text": one or two sentences for the seller, "src": source key or null, "email": for answers only, one customer-facing sentence starting with the short label and a colon; otherwise null}]`;
+    try { const v = await s.json(prompt,{modelTier:"default"}); if (Array.isArray(v)) { show(v); status.textContent = "Generated from your notes."; } else throw 0; }
+    catch(e){ status.textContent = "Analysis didn't come back. Try again."; }
+    btn.disabled = false; btn.classList.remove("busy");
+  });
+}
+
+function renderPractice(){
+  const p = P[who], log = practice[who] || [];
+  pane.replaceChildren(
+    el("div",{class:"private"},el("b",{class:"big",style:"font-size:28px;line-height:1;flex:none;padding-right:6px"},"Private"),
+      el("div",{},"Only you can see this. Your rehearsals and practice history aren't shared with your manager and aren't used in performance reviews. The team sees only anonymous totals, like which topics sellers practice most.")),
+    el("p",{class:"lede"},p.level==="new"?"You're building the basics. The coach keeps bringing these up in your briefs until you need less help.":"Most of this you no longer need help with. The coach now only raises Claude Code coverage."),
+    el("div",{class:"skills"}, p.skills.map(([n,c,v])=>el("div",{class:"skill"},
+      el("span",{class:"nm"},n), el("span",{class:"num big","aria-label":c+" rehearsals"},String(c)),
+      el("div",{class:"meter",role:"img","aria-label":Math.round(v*100)+"% matched the sources"},el("i",{style:"width:"+Math.round(v*100)+"%"})),
+      el("span",{class:"pc"},Math.round(v*100)+"% of answers matched the approved sources")))),
+    el("p",{class:"note"},"Example history. Big numbers are rehearsals on each topic."),
+    el("h3",{style:"font-size:16px;margin:20px 0 8px"},"Rehearsals in this browser"),
+    log.length ? el("ul",{style:"margin:0;padding-left:18px;font-size:14px"},log.slice(0,8).map(x=>el("li",{},x.at+": "+x.summary))) : el("p",{class:"note"},"None yet. Finish a live rehearsal and it shows up here."),
+    el("div",{class:"row",style:"margin-top:12px"},el("button",{class:"btn b-peri",onclick:()=>{delete practice[who];save();renderPractice()}},"Delete my history")));
+}
+
+const R = {brief:renderBrief,rehearse:renderRehearse,after:renderAfter,practice:renderPractice};
+function go(t){
+  tab = t;
+  for (const k in R){ const b=document.getElementById("t-"+k); b.setAttribute("aria-selected", k===t ? "true":"false"); }
+  R[t]();
+}
+function setWho(w){
+  who = w; chat = [];
+  document.getElementById("p-new").setAttribute("aria-pressed", w==="new");
+  document.getElementById("p-exp").setAttribute("aria-pressed", w==="exp");
+  renderNudge(); go(tab);
+}
+for (const k in R) document.getElementById("t-"+k).addEventListener("click", ()=>go(k));
+document.getElementById("p-new").addEventListener("click", ()=>setWho("new"));
+document.getElementById("p-exp").addEventListener("click", ()=>setWho("exp"));
+setWho("new");
+}
+</script>
+</body>
+</html>
