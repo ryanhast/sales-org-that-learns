@@ -1,59 +1,65 @@
 # Building a sales organization that learns
 
-A memo and two working prototypes exploring what seller enablement could look like when the first-class tool is a Claude chat — not a portal, not a content library, not a dashboard.
+**Changelog Check** — a concept prototype for one small thing a sales enablement system could do if it knew what sellers had already told their customers.
 
-The thesis: an enablement org should spend less of its time producing content and more of it designing experiences that help sellers in the moments they need it, and feed what it sees back into the product.
+**[Try the live prototype →](https://claude.ai/artifact/WEhZc7DTsKBUHFdB4gZGS4)**
 
-![Landing page — Building a sales organization that learns](docs/screenshots/01-landing.png)
+![The opening view: "You told Calder Ridge Health, Nov 18 — Claude has no organization setting to block just the mobile apps."](docs/screenshots/01-told.png)
 
-## What's in here
+## The scenario
 
-| Folder | What it is |
-|---|---|
-| [`memo/`](memo/) | The memo. `enablement-memo-v4.md` is the final draft. ~2,500 words. |
-| [`call-prep/`](call-prep/) | **Claude Call Prep** — the current prototype. One seller preparing for one specific call, inside a Claude chat that turns into a brief, a rehearsal, a coverage map or a call card *only when chat isn't enough*. |
-| [`deal-coach/`](deal-coach/) | **Deal Coach** — the earlier, broader prototype. Parked after narrowing scope to call prep; lives here because the UI is where several of the ideas got worked out. |
-| [`landing/`](landing/) | The landing page that ties the memo and the prototype together, with its own screenshots. |
-| [`history/`](history/) | Earlier versions of both prototypes. Design iteration lives here. |
+An account exec told a customer two weeks ago that *"Claude has no organization setting to block just the mobile apps."* It was true when she said it.
 
-## Live artifacts
+Then the product shipped exactly that setting. She has a call with the same customer tomorrow morning at 10.
 
-Each prototype is a single HTML file designed to run as a [claude.ai artifact](https://docs.claude.com/en/docs/build-with-claude/claude-code/overview), so typed questions and rehearsal answers call Claude directly through `window.claude`. Open the local file in a browser and the UI still renders; only the AI responses need the artifact runtime.
+Changelog Check catches the mismatch, shows her the new official line from the changelog, and helps her say it her own way without overpromising — all in one screen, under a minute.
 
-- **[Claude Call Prep (current)](https://claude.ai/artifact/VHw7Z2kE4yX7HKVqQzxouW)**
-- **[Deal Coach (parked)](https://claude.ai/artifact/EFJM1kvcHv6xSdEfUTmnhS)**
-- **[Landing page](https://claude.ai/artifact/Fxh89orSbwR4s8mcvdhQLF)**
+![After the change is found: "This answer has changed" above her old line (with "no organization setting" underlined), the new changelog answer below with "can now" tinted in accent color, source link, and a Customer context button.](docs/screenshots/02-changed.png)
 
-## Claude Call Prep
+## What it does, in order
 
-![Call prep for a security review with Calder Ridge CISO Priya Raman](docs/screenshots/02-call-prep.png)
+1. **Opens on her old line.** Her exact words to that customer on Nov 18, pulled from a call note. No framing, no dashboard.
+2. **Finds the change.** A notice drops in — *This answer has changed* — the part that no longer holds gets an underline, and the new official line from today's changelog types itself out, with *can now* tinted in the accent colour.
+3. **Offers customer context.** One tap and the card grows in place to hold the two-sentence note for this specific account: what was open with them, and what they can do now.
+4. **Lets her say it her way.** She types her own version into the message box. It rises out of the box as her answer, at the same proportions it had below.
+5. **Reads her sentence against the entry.** If any run of her words promises more than the changelog supports — *on phones*, *on every device*, *blocked by default* — it gets underlined, with a reply below explaining what it covers instead. The underlined words open a list of three other ways to say it, each already checked against the entry; any of them drops back into the message box for her to edit.
+6. **Saves a safe version.** When the sentence passes the read, one button adds it to her call prep notes — and the sentence itself takes a card that flies up to live under the customer name.
+7. **The next morning,** the page clears, the day rolls from *tomorrow* to *today*, and if she asks *"what do we say about phones again"* her saved sentence comes back where she left it.
 
-A seller is prepping for tomorrow's 10 a.m. security review with a specific CISO. The chat opens with what Claude already knows: what's new since the last call (a new CIO, three colleagues who've already talked to the account, an unanswered email from Tuesday), what's still open from the last meeting (four technical questions), and a nudge about the two easy to get wrong. One prompt chip turns the thread into a rehearsal; another pulls what a specific SE heard from the customer's security team last week.
+Everything above runs in one HTML file. The reading step is the only part that talks to Claude: it hands Claude the one sentence and the one changelog entry, and asks for spans and rewrites back as JSON.
 
-The pattern: a Claude chat is the entry point for every question, and dedicated views (brief, coverage map, rehearsal, call card) only appear when chat alone isn't enough.
+## How it's built
 
-## Deal Coach (parked)
+- **One file, no build.** `index.html` is 180 KB and self-contained. The typeface (Inter) is embedded as three woff2 blobs so every reader sees the same line breaks. No fetches on open. No framework.
+- **Hand-written motion engine.** Web Animations API only, transforms and opacity only, on a clock measured in milliseconds per step. Every action can be cut short by another tap. A critically-damped linear() easing drives any travel — things arrive without overshoot.
+- **Six-piece surfaces.** Each card is a container of four corner quarter-circles and two bars, so it can grow and shrink without its corners bending. A shape change is six transforms, nothing re-rendered.
+- **Reads via `window.claude.use("sample")`.** When the page runs as a claude.ai artifact, her sentence and the changelog entry go to Claude as a single prompt, and the reply (spans + rewrites) is validated and placed back onto her own words. Outside the artifact runtime the page falls back to a local heuristic so the demo still works.
+- **Honest about what it supports.** The prompt tells Claude to list only runs that a customer would hear as more than the entry says, to use the writer's own words in the rewrites, and to reply `{"goes_further": [], "rewrites": []}` when the sentence is fine.
+- **Keyboard-complete and reduced-motion-aware.** Every underlined run is a button, every list opens with the keyboard, and `prefers-reduced-motion` swaps every travel for a cross-fade.
 
-![Deal coach dashboard with Calder Ridge, Brief/Rehearse/After-the-call/My practice tabs, and seller-view / enablement-view toggle](docs/screenshots/03-deal-coach.png)
+## The thesis
 
-The earlier version. Full dashboard rather than a chat — browser tabs for Brief / Rehearse / After the call / My practice, a seller-view / enablement-view toggle, a persona switcher so you can flip between a week-3 AE and an 8-year veteran and see the brief rewrite itself. Parked when it became clear that the real primitive was the chat, not the dashboard — but the color system, the "verified answer" convention, the countdown-to-the-call frame and the enablement-view split all carried forward into call-prep.
+Most of what seller enablement produces is content: decks, one-pagers, battlecards, portals. Content ages the moment the product ships, and nobody updates what a seller said on a call two weeks ago.
 
-## Running the prototypes
+If the enablement system knew what sellers had told customers — and watched the product change — it could catch the one sentence that no longer holds, offer the new one, and keep the seller sounding like the seller. That is a very small thing. But it is the kind of small thing that only a sales org paying attention to both sides could ever ship.
 
-Open any of the HTML files in a browser. Everything renders; `window.claude` calls only work when the page runs inside a claude.ai artifact (use the live links above).
+## Running it
+
+Either open the live artifact linked above, or serve the file locally:
 
 ```bash
-python3 -m http.server 4570
-# then open http://localhost:4570/landing/
-#            http://localhost:4570/call-prep/
-#            http://localhost:4570/deal-coach/
+python3 -m http.server 4572
+# then open http://localhost:4572/
+# add #hold to the URL to freeze the opening view
 ```
+
+Served locally the reading step uses a built-in heuristic (no AI call); the UI, the motion, the save and the next-morning flow all work.
 
 ## Disclaimers
 
-**Concept prototypes. Not Anthropic products.** Calder Ridge and everyone in it — Priya Raman, Maya Chen, Dev Okafor, Marcus Bell, Jordan Park, Sam Okafor, Alex Rivera, Tom — are fictional. Product answers the prototype gives quote Anthropic's public terms, docs and Help Center only.
+Concept prototype. Not an Anthropic product. Calder Ridge Health, Priya Raman, Marcus Bell, Jordan Park, Sam Okafor, Alex Rivera and Tom are fictional. The changelog entry in the demo is a worked example, not a real Anthropic release.
 
-Written with Claude, built with Claude Code.
+Built with Claude Code.
 
 ## License
 
